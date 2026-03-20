@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepVis — Prisoversigt</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:    #0E1010;
+    --s0:    #131515;
+    --s1:    #191C1C;
+    --s2:    #1F2222;
+    --s3:    #252929;
+    --b0:    #222727;
+    --b1:    #2B3030;
+    --t0:    #E6ECEC;
+    --t1:    #8A9898;
+    --t2:    #4A5555;
+    --grn:   #1DB954;
+    --grn-b: #0C2218;
+    --grn-d: #0A1C14;
+    --grn-t: #52D484;
+    --blu:   #4A9EE8;
+    --blu-b: #0C1D2E;
+    --blu-t: #78BDF0;
+    --amb:   #C8892A;
+    --amb-b: #271A08;
+    --amb-t: #DDB05A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--t0); font-family: 'Syne', sans-serif; font-size: 13px; min-height: 100vh; }
+
+  .ph { background: var(--s0); border-bottom: 1px solid var(--b0); padding: 24px 40px 20px; display: flex; align-items: baseline; gap: 16px; }
+  .logo { font-size: 15px; font-weight: 700; }
+  .logo em { font-style: normal; color: var(--grn); }
+  .ph-sub { font-size: 11px; color: var(--t2); }
+
+  .wrap { max-width: 960px; margin: 0 auto; padding: 36px 40px 72px; }
+
+  .sl   { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--t2); display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .sl::after { content: ''; flex: 1; height: 0.5px; background: var(--b0); }
+  .sdiv { display: flex; align-items: center; gap: 10px; margin: 28px 0 16px; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--t2); }
+  .sdiv::before, .sdiv::after { content: ''; flex: 1; height: 0.5px; background: var(--b0); }
+
+  .card { background: var(--s1); border: 0.5px solid var(--b1); border-radius: 10px; padding: 16px 18px; }
+  .g2   { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .g3   { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  .sc      { background: var(--s1); border: 0.5px solid var(--b1); border-radius: 10px; overflow: hidden; }
+  .sc-h    { background: var(--s2); border-bottom: 0.5px solid var(--b0); padding: 11px 16px; }
+  .sc-title { font-size: 13px; font-weight: 600; color: var(--t0); }
+  .sc-sub   { font-size: 11px; color: var(--t1); margin-top: 2px; }
+  .sc-body  { padding: 14px 16px; }
+
+  .sec { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--t2); margin: 10px 0 6px; }
+  .sec:first-child { margin-top: 0; }
+
+  .ln { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 0.5px solid var(--b0); align-items: baseline; }
+  .ln:last-of-type { border-bottom: none; }
+  .ln-n  { color: var(--t1); }
+  .a-w   { color: var(--t0);    font-weight: 600; }
+  .a-b   { color: var(--blu-t); font-weight: 600; }
+  .a-y   { color: var(--amb-t); font-weight: 600; }
+  .a-dim { color: var(--t2); }
+
+  .sumgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--b0); border-radius: 6px; overflow: hidden; margin-top: 12px; }
+  .scell    { background: var(--s3); padding: 8px; text-align: center; }
+  .scell.hi { background: var(--blu-b); }
+  .sc-l { font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--t2); line-height: 1.3; }
+  .scell.hi .sc-l { color: var(--blu-t); opacity: .7; }
+  .sc-v { font-size: 13px; font-weight: 700; color: var(--t0); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .scell.hi .sc-v { color: var(--blu-t); }
+  .sc-v.y { color: var(--amb-t); }
+
+  /* Payback table */
+  .pb-wrap { margin-top: 14px; border-top: 0.5px solid var(--b0); padding-top: 14px; }
+  .pb-wrap-title { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--t2); margin-bottom: 10px; }
+  .pb-table { width: 100%; border-collapse: collapse; font-size: 11px; table-layout: fixed; }
+  .pb-table colgroup col:nth-child(1) { width: 8%;  }
+  .pb-table colgroup col:nth-child(2) { width: 20%; }
+  .pb-table colgroup col:nth-child(3) { width: 16%; }
+  .pb-table colgroup col:nth-child(4) { width: 18%; }
+  .pb-table colgroup col:nth-child(5) { width: 18%; }
+  .pb-table colgroup col:nth-child(6) { width: 20%; }
+  .pb-table th { font-size: 9px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--t2); padding: 0 6px 7px; text-align: right; border-bottom: 0.5px solid var(--b0); white-space: nowrap; }
+  .pb-table th:first-child { text-align: left; padding-left: 0; }
+  .pb-table th:nth-child(2) { color: var(--amb-t); opacity: .8; }
+  .pb-table td { padding: 6px; text-align: right; color: var(--t1); border-bottom: 0.5px solid var(--b0); font-variant-numeric: tabular-nums; font-size: 11px; white-space: nowrap; }
+  .pb-table td:first-child { text-align: left; padding-left: 0; font-weight: 600; color: var(--t2); font-size: 10px; }
+  .pb-table tr:last-child td { border-bottom: none; }
+  .pb-table tr.yr-drop td { background: var(--grn-d); }
+  .pb-table tr.yr-drop td:first-child { color: var(--grn-t); }
+  .pb-table tr.yr-drop-note td { font-size: 10px; color: var(--t2); border-bottom: none; padding: 2px 0 0; }
+  .td-capex       { color: var(--amb-t) !important; font-weight: 600 !important; }
+  .td-capex-empty { color: var(--t2) !important; }
+  .net-pos { color: var(--grn-t) !important; font-weight: 700 !important; }
+  .cum-pos { color: var(--grn-t) !important; font-weight: 600 !important; }
+
+  .pb-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .pb-sum-cell { background: var(--s3); border-radius: 6px; padding: 9px 12px; }
+  .pb-sum-label { font-size: 9px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--t2); margin-bottom: 4px; }
+  .pb-sum-val { font-size: 15px; font-weight: 700; color: var(--grn-t); font-variant-numeric: tabular-nums; }
+
+  /* Hardware */
+  .hw-price { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 8px 0 3px; }
+  .hw-price.g { color: var(--grn); }
+  .hw-price.b { color: var(--blu); }
+  .hw-unit  { font-size: 11px; color: var(--t1); }
+  .hw-lines { margin-top: 10px; border-top: 0.5px solid var(--b0); padding-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+  .hw-line  { display: flex; justify-content: space-between; font-size: 11px; }
+  .hw-line span:first-child { color: var(--t1); }
+  .hw-line span:last-child  { color: var(--t0); font-weight: 600; }
+  .hw-sep   { height: 0.5px; background: var(--b0); margin: 6px 0; }
+
+  .note { font-size: 11px; color: var(--t1); border: 0.5px dashed var(--b1); border-radius: 7px; padding: 10px 14px; line-height: 1.6; }
+  .note strong { color: var(--t0); font-weight: 600; }
+  .mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; }
+
+  /* Add-ons */
+  .addon-grid  { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .addon       { background: var(--s1); border: 0.5px solid var(--b1); border-radius: 9px; padding: 14px 15px; }
+  .addon.rec   { border-color: #1D3A4A; }
+  .addon.opt   { border-color: #3A2E10; }
+  .addon.par   { border-color: #1A2E1A; }
+  .addon-badge { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; margin-bottom: 9px; }
+  .badge-rec   { background: var(--blu-b); color: var(--blu-t); border: 0.5px solid #1D3A4A; }
+  .badge-opt   { background: var(--amb-b); color: var(--amb-t); border: 0.5px solid #3A2E10; }
+  .badge-par   { background: var(--grn-b); color: var(--grn-t); border: 0.5px solid #1A3A1A; }
+  .addon-name  { font-size: 13px; font-weight: 600; color: var(--t0); margin-bottom: 4px; }
+  .addon-price { font-size: 15px; font-weight: 700; margin: 6px 0 4px; }
+  .addon-price.b { color: var(--blu-t); }
+  .addon-price.y { color: var(--amb-t); }
+  .addon-price.g { color: var(--grn-t); }
+  .addon-desc  { font-size: 11px; color: var(--t1); line-height: 1.55; }
+
+  /* Earnings table */
+  .earn-wrap { background: var(--s1); border: 0.5px solid var(--b1); border-radius: 10px; overflow: hidden; }
+  .earn-row  { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr 0.8fr; border-bottom: 0.5px solid var(--b0); }
+  .earn-row:last-child { border-bottom: none; }
+  .earn-row > div { padding: 10px 13px; font-size: 12px; }
+  .earn-head       { background: var(--s2); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--t2); }
+  .earn-row.sub    { background: var(--s2); }
+  .earn-row.sub > div { font-weight: 700; }
+  .earn-row.total  { background: var(--grn-d); border-top: 0.5px solid var(--grn); }
+  .earn-row.total > div { font-weight: 700; }
+  .earn-row.total2 { background: var(--grn-d); opacity: .65; }
+  .earn-row.total2 > div { font-weight: 700; }
+  .en { color: var(--t1); }
+  .ev { color: var(--t0); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .eg { color: var(--grn-t); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .eb { color: var(--blu-t); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ey { color: var(--amb-t); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mp     { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+  .mp-hi  { background: var(--grn-b); color: var(--grn-t); border: 0.5px solid #1A4A28; }
+  .mp-mid { background: var(--blu-b); color: var(--blu-t); border: 0.5px solid #1A3A4A; }
+  .mp-lo  { background: var(--amb-b); color: var(--amb-t); border: 0.5px solid #3A2A10; }
+</style>
+</head>
+<body>
+
+<div class="ph">
+  <div class="logo">Deep<em>Vis</em></div>
+  <div class="ph-sub">Prisoversigt — intern reference</div>
+</div>
+
+<div class="wrap">
+
+  <!-- ═══ HARDWARE ═══ -->
+  <div class="sl">Anlægspris — computerbox + kamera pr. AI-model</div>
+  <div class="g3">
+
+    <div class="card">
+      <div class="sc-sub">Computerbox (tredjepartsbygget)</div>
+      <div class="hw-price g">160.000 kr</div>
+      <div class="hw-unit">fast pr. anlæg — capex</div>
+      <div class="hw-lines">
+        <div class="hw-line"><span>COGS</span><span>99.000 kr</span></div>
+        <div class="hw-line"><span>Avance</span><span>61.000 kr (38%)</span></div>
+        <div class="hw-sep"></div>
+        <div class="hw-line"><span>Serviceansvar</span><span>Tredjepart / partner</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sc-sub">Kamera — pr. AI-model</div>
+      <div class="hw-price g">25.000 kr</div>
+      <div class="hw-unit">pr. kamera · 1 kamera = 1 model</div>
+      <div class="hw-lines">
+        <div class="hw-line"><span>COGS</span><span>18.000 kr</span></div>
+        <div class="hw-line"><span>Avance</span><span>7.000 kr (28%)</span></div>
+        <div class="hw-sep"></div>
+        <div class="hw-line"><span>1-kamera system</span><span>185.000 kr</span></div>
+        <div class="hw-line"><span>2-kamera system</span><span>210.000 kr</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sc-sub">Leasing — 36 mdr.</div>
+      <div class="hw-price b">Pr. system</div>
+      <div class="hw-unit">ren opex — ingen capex</div>
+      <div class="hw-lines">
+        <div class="hw-line"><span>1 kamera (185.000 kr)</span><span>5.600 kr/md</span></div>
+        <div class="hw-line"><span>2 kameraer (210.000 kr)</span><span>6.400 kr/md</span></div>
+        <div class="hw-sep"></div>
+        <div class="hw-line"><span>1-kamera total (36 md)</span><span>201.600 kr</span></div>
+        <div class="hw-line"><span>2-kamera total (36 md)</span><span>230.400 kr</span></div>
+      </div>
+    </div>
+
+  </div>
+  <div class="note mt8">
+    Computerboxen er bygget og serviceret af tredjepart — DeepVis har ikke serviceansvar på hardwaren. Kameraprisen er pr. AI-model og faktureres som del af anlægget.
+  </div>
+
+
+  <!-- ═══ ADD-ONS ═══ -->
+  <div class="sdiv">Tilkøb og tilvalg — komplet oversigt</div>
+  <div class="addon-grid">
+    <div class="addon rec">
+      <span class="addon-badge badge-rec">Recurring</span>
+      <div class="addon-name">AI-model licens — første model</div>
+      <div class="addon-price b">30.000 kr / år</div>
+      <div class="addon-desc">Inkluderer platform-adgang, infrastruktur og softwareopdateringer. Modellens detektionskvalitet er kundens ansvar.</div>
+    </div>
+    <div class="addon rec">
+      <span class="addon-badge badge-rec">Recurring</span>
+      <div class="addon-name">AI-model licens — yderligere modeller</div>
+      <div class="addon-price b">15.000 kr / år</div>
+      <div class="addon-desc">Pr. ekstra model på samme anlæg. Platform-værdien er absorberet i første model.</div>
+    </div>
+    <div class="addon rec">
+      <span class="addon-badge badge-rec">Recurring</span>
+      <div class="addon-name">Software feature</div>
+      <div class="addon-price b">10.000 kr / år</div>
+      <div class="addon-desc">Pr. feature (statistik-dashboard, multi-kamera, eksport-integration m.fl.).</div>
+    </div>
+    <div class="addon opt">
+      <span class="addon-badge badge-opt">Tilvalg — fast pris</span>
+      <div class="addon-name">Onboarding-pakke</div>
+      <div class="addon-price y">15.000 kr</div>
+      <div class="addon-desc">Installation + første model-træning. ~15 timer inkluderet.</div>
+    </div>
+    <div class="addon opt">
+      <span class="addon-badge badge-opt">Tilvalg — timepris</span>
+      <div class="addon-name">Ekstra timer</div>
+      <div class="addon-price y">1.000 kr / time</div>
+      <div class="addon-desc">Installation eller model-træning ud over onboarding-pakken.</div>
+    </div>
+    <div class="addon par">
+      <span class="addon-badge badge-par">Via partner</span>
+      <div class="addon-name">Automation</div>
+      <div class="addon-price g">Partnerens priser</div>
+      <div class="addon-desc">PLC-integration, robotarme, linje-automation. DeepVis faciliterer kontakten.</div>
+    </div>
+  </div>
+
+
+  <!-- ════════════════ SCENARIE A ════════════════ -->
+  <!-- Hardware: 1 kamera → 185.000 kr / leasing 5.600/md
+       Software: model 1 @ 30k + feature 1 @ 10k = 40k ARR
+       Capex upfront: 185k + 15k = 200k
+       Payback: 200k / (486k − 40k) * 12 = 200k/446k * 12 ≈ 5,4 mdr -->
+  <div class="sdiv">Scenarie A — Basiskunde · 1 model · 1 feature · 1 kamera</div>
+  <div class="g2">
+
+    <div class="sc">
+      <div class="sc-h"><div class="sc-title">Køber hardware upfront</div><div class="sc-sub">Capex dag 0 + løbende opex</div></div>
+      <div class="sc-body">
+        <div class="sec">Capex — dag 0</div>
+        <div class="ln"><span class="ln-n">Computerbox</span><span class="a-w">160.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Kamera × 1</span><span class="a-w">25.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Onboarding-pakke (tilvalg)</span><span class="a-y">15.000 kr</span></div>
+        <div class="sec">Opex — løbende pr. år</div>
+        <div class="ln"><span class="ln-n">AI-model × 1 (første model)</span><span class="a-b">30.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Feature × 1</span><span class="a-b">10.000 kr</span></div>
+        <div class="sumgrid">
+          <div class="scell"><div class="sc-l">Dag 0 capex</div><div class="sc-v y">200.000 kr</div></div>
+          <div class="scell hi"><div class="sc-l">ARR opex</div><div class="sc-v">40.000 kr</div></div>
+          <div class="scell"><div class="sc-l">År 1 total</div><div class="sc-v">240.000 kr</div></div>
+          <div class="scell"><div class="sc-l">5-års total</div><div class="sc-v">400.000 kr</div></div>
+        </div>
+        <div class="pb-wrap">
+          <div class="pb-wrap-title">Kundens ROI — besparelser ~486.000 kr/år</div>
+          <table class="pb-table">
+            <colgroup><col><col><col><col><col><col></colgroup>
+            <thead><tr><th>År</th><th>Capex</th><th>Opex</th><th>Besparelse</th><th>Netto/år</th><th>Kumulativ</th></tr></thead>
+            <tbody>
+              <tr><td>År 1</td><td class="td-capex">200.000</td><td>40.000</td><td>486.000</td><td class="net-pos">+246.000</td><td class="cum-pos">+246.000</td></tr>
+              <tr><td>År 2</td><td class="td-capex-empty">—</td><td>40.000</td><td>486.000</td><td class="net-pos">+446.000</td><td class="cum-pos">+692.000</td></tr>
+              <tr><td>År 3</td><td class="td-capex-empty">—</td><td>40.000</td><td>486.000</td><td class="net-pos">+446.000</td><td class="cum-pos">+1.138.000</td></tr>
+              <tr><td>År 4</td><td class="td-capex-empty">—</td><td>40.000</td><td>486.000</td><td class="net-pos">+446.000</td><td class="cum-pos">+1.584.000</td></tr>
+              <tr><td>År 5</td><td class="td-capex-empty">—</td><td>40.000</td><td>486.000</td><td class="net-pos">+446.000</td><td class="cum-pos">+2.030.000</td></tr>
+            </tbody>
+          </table>
+          <div class="pb-summary">
+            <div class="pb-sum-cell"><div class="pb-sum-label">5-års netto</div><div class="pb-sum-val">+2.030.000 kr</div></div>
+            <div class="pb-sum-cell"><div class="pb-sum-label">Payback på capex</div><div class="pb-sum-val">~5,4 måneder</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sc">
+      <div class="sc-h"><div class="sc-title">Leaser hardware</div><div class="sc-sub">Ren opex — ingen capex</div></div>
+      <div class="sc-body">
+        <div class="sec">Engangs</div>
+        <div class="ln"><span class="ln-n">Hardware (185.000 kr)</span><span class="a-dim">— (leases)</span></div>
+        <div class="ln"><span class="ln-n">Onboarding-pakke (tilvalg)</span><span class="a-y">15.000 kr</span></div>
+        <div class="sec">Opex — løbende pr. år</div>
+        <div class="ln"><span class="ln-n">AI-model × 1 (første model)</span><span class="a-b">30.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Feature × 1</span><span class="a-b">10.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Leasing hardware (år 1–3)</span><span class="a-b">67.200 kr</span></div>
+        <div class="sumgrid">
+          <div class="scell"><div class="sc-l">Dag 0</div><div class="sc-v y">15.000 kr</div></div>
+          <div class="scell hi"><div class="sc-l">ARR år 1–3</div><div class="sc-v">107.200 kr</div></div>
+          <div class="scell"><div class="sc-l">ARR år 4–5</div><div class="sc-v">40.000 kr</div></div>
+          <div class="scell"><div class="sc-l">5-års total</div><div class="sc-v">416.600 kr</div></div>
+        </div>
+        <div class="pb-wrap">
+          <div class="pb-wrap-title">Kundens ROI — besparelser ~486.000 kr/år</div>
+          <table class="pb-table">
+            <colgroup><col><col><col><col><col><col></colgroup>
+            <thead><tr><th>År</th><th>Capex</th><th>Opex</th><th>Besparelse</th><th>Netto/år</th><th>Kumulativ</th></tr></thead>
+            <tbody>
+              <tr><td>År 1</td><td class="td-capex">15.000</td><td>107.200</td><td>486.000</td><td class="net-pos">+363.800</td><td class="cum-pos">+363.800</td></tr>
+              <tr><td>År 2</td><td class="td-capex-empty">—</td><td>107.200</td><td>486.000</td><td class="net-pos">+378.800</td><td class="cum-pos">+742.600</td></tr>
+              <tr><td>År 3</td><td class="td-capex-empty">—</td><td>107.200</td><td>486.000</td><td class="net-pos">+378.800</td><td class="cum-pos">+1.121.400</td></tr>
+              <tr class="yr-drop"><td>År 4</td><td class="td-capex-empty">—</td><td>40.000</td><td>486.000</td><td class="net-pos">+446.000</td><td class="cum-pos">+1.567.400</td></tr>
+              <tr><td>År 5</td><td class="td-capex-empty">—</td><td>40.000</td><td>486.000</td><td class="net-pos">+446.000</td><td class="cum-pos">+2.013.400</td></tr>
+              <tr class="yr-drop-note"><td colspan="6">↑ Leasing bortfalder efter år 3 — opex falder med 67.200 kr/år</td></tr>
+            </tbody>
+          </table>
+          <div class="pb-summary">
+            <div class="pb-sum-cell"><div class="pb-sum-label">5-års netto</div><div class="pb-sum-val">+2.013.400 kr</div></div>
+            <div class="pb-sum-cell"><div class="pb-sum-label">Payback</div><div class="pb-sum-val">&lt; 1 måned</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ════════════════ SCENARIE B ════════════════ -->
+  <!-- Hardware: 1 kamera → 185.000 kr / leasing 5.600/md
+       Software: model 1 @ 30k + feature 2 @ 20k = 50k ARR
+       Capex upfront: 185k + 15k = 200k
+       Payback: 200k / (486k − 50k) * 12 = 200k/436k * 12 ≈ 5,5 mdr -->
+  <div class="sdiv">Scenarie B — Standardkunde · 1 model · 2 features · 1 kamera</div>
+  <div class="g2">
+
+    <div class="sc">
+      <div class="sc-h"><div class="sc-title">Køber hardware upfront</div><div class="sc-sub">Capex dag 0 + løbende opex</div></div>
+      <div class="sc-body">
+        <div class="sec">Capex — dag 0</div>
+        <div class="ln"><span class="ln-n">Computerbox</span><span class="a-w">160.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Kamera × 1</span><span class="a-w">25.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Onboarding-pakke</span><span class="a-y">15.000 kr</span></div>
+        <div class="sec">Opex — løbende pr. år</div>
+        <div class="ln"><span class="ln-n">AI-model × 1 (første model)</span><span class="a-b">30.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Feature × 2</span><span class="a-b">20.000 kr</span></div>
+        <div class="sumgrid">
+          <div class="scell"><div class="sc-l">Dag 0 capex</div><div class="sc-v y">200.000 kr</div></div>
+          <div class="scell hi"><div class="sc-l">ARR opex</div><div class="sc-v">50.000 kr</div></div>
+          <div class="scell"><div class="sc-l">År 1 total</div><div class="sc-v">250.000 kr</div></div>
+          <div class="scell"><div class="sc-l">5-års total</div><div class="sc-v">450.000 kr</div></div>
+        </div>
+        <div class="pb-wrap">
+          <div class="pb-wrap-title">Kundens ROI — besparelser ~486.000 kr/år</div>
+          <table class="pb-table">
+            <colgroup><col><col><col><col><col><col></colgroup>
+            <thead><tr><th>År</th><th>Capex</th><th>Opex</th><th>Besparelse</th><th>Netto/år</th><th>Kumulativ</th></tr></thead>
+            <tbody>
+              <tr><td>År 1</td><td class="td-capex">200.000</td><td>50.000</td><td>486.000</td><td class="net-pos">+236.000</td><td class="cum-pos">+236.000</td></tr>
+              <tr><td>År 2</td><td class="td-capex-empty">—</td><td>50.000</td><td>486.000</td><td class="net-pos">+436.000</td><td class="cum-pos">+672.000</td></tr>
+              <tr><td>År 3</td><td class="td-capex-empty">—</td><td>50.000</td><td>486.000</td><td class="net-pos">+436.000</td><td class="cum-pos">+1.108.000</td></tr>
+              <tr><td>År 4</td><td class="td-capex-empty">—</td><td>50.000</td><td>486.000</td><td class="net-pos">+436.000</td><td class="cum-pos">+1.544.000</td></tr>
+              <tr><td>År 5</td><td class="td-capex-empty">—</td><td>50.000</td><td>486.000</td><td class="net-pos">+436.000</td><td class="cum-pos">+1.980.000</td></tr>
+            </tbody>
+          </table>
+          <div class="pb-summary">
+            <div class="pb-sum-cell"><div class="pb-sum-label">5-års netto</div><div class="pb-sum-val">+1.980.000 kr</div></div>
+            <div class="pb-sum-cell"><div class="pb-sum-label">Payback på capex</div><div class="pb-sum-val">~5,5 måneder</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sc">
+      <div class="sc-h"><div class="sc-title">Leaser hardware</div><div class="sc-sub">Ren opex — ingen capex</div></div>
+      <div class="sc-body">
+        <div class="sec">Engangs</div>
+        <div class="ln"><span class="ln-n">Hardware (185.000 kr)</span><span class="a-dim">— (leases)</span></div>
+        <div class="ln"><span class="ln-n">Onboarding-pakke</span><span class="a-y">15.000 kr</span></div>
+        <div class="sec">Opex — løbende pr. år</div>
+        <div class="ln"><span class="ln-n">AI-model × 1 (første model)</span><span class="a-b">30.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Feature × 2</span><span class="a-b">20.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Leasing hardware (år 1–3)</span><span class="a-b">67.200 kr</span></div>
+        <div class="sumgrid">
+          <div class="scell"><div class="sc-l">Dag 0</div><div class="sc-v y">15.000 kr</div></div>
+          <div class="scell hi"><div class="sc-l">ARR år 1–3</div><div class="sc-v">117.200 kr</div></div>
+          <div class="scell"><div class="sc-l">ARR år 4–5</div><div class="sc-v">50.000 kr</div></div>
+          <div class="scell"><div class="sc-l">5-års total</div><div class="sc-v">466.600 kr</div></div>
+        </div>
+        <div class="pb-wrap">
+          <div class="pb-wrap-title">Kundens ROI — besparelser ~486.000 kr/år</div>
+          <table class="pb-table">
+            <colgroup><col><col><col><col><col><col></colgroup>
+            <thead><tr><th>År</th><th>Capex</th><th>Opex</th><th>Besparelse</th><th>Netto/år</th><th>Kumulativ</th></tr></thead>
+            <tbody>
+              <tr><td>År 1</td><td class="td-capex">15.000</td><td>117.200</td><td>486.000</td><td class="net-pos">+353.800</td><td class="cum-pos">+353.800</td></tr>
+              <tr><td>År 2</td><td class="td-capex-empty">—</td><td>117.200</td><td>486.000</td><td class="net-pos">+368.800</td><td class="cum-pos">+722.600</td></tr>
+              <tr><td>År 3</td><td class="td-capex-empty">—</td><td>117.200</td><td>486.000</td><td class="net-pos">+368.800</td><td class="cum-pos">+1.091.400</td></tr>
+              <tr class="yr-drop"><td>År 4</td><td class="td-capex-empty">—</td><td>50.000</td><td>486.000</td><td class="net-pos">+436.000</td><td class="cum-pos">+1.527.400</td></tr>
+              <tr><td>År 5</td><td class="td-capex-empty">—</td><td>50.000</td><td>486.000</td><td class="net-pos">+436.000</td><td class="cum-pos">+1.963.400</td></tr>
+              <tr class="yr-drop-note"><td colspan="6">↑ Leasing bortfalder efter år 3 — opex falder med 67.200 kr/år</td></tr>
+            </tbody>
+          </table>
+          <div class="pb-summary">
+            <div class="pb-sum-cell"><div class="pb-sum-label">5-års netto</div><div class="pb-sum-val">+1.963.400 kr</div></div>
+            <div class="pb-sum-cell"><div class="pb-sum-label">Payback</div><div class="pb-sum-val">&lt; 1 måned</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ════════════════ SCENARIE C ════════════════ -->
+  <!-- Hardware: 2 kameraer → 210.000 kr / leasing 6.400/md
+       Software: model 1 @ 30k + model 2 @ 15k + feature 2 @ 20k = 65k ARR
+       Capex upfront: 210k + 15k = 225k
+       Payback: 225k / (486k − 65k) * 12 = 225k/421k * 12 ≈ 6,4 mdr -->
+  <div class="sdiv">Scenarie C — Vækst-kunde · 2 modeller · 2 features · 2 kameraer</div>
+  <div class="g2">
+
+    <div class="sc">
+      <div class="sc-h"><div class="sc-title">Køber hardware upfront</div><div class="sc-sub">Capex dag 0 + løbende opex</div></div>
+      <div class="sc-body">
+        <div class="sec">Capex — dag 0</div>
+        <div class="ln"><span class="ln-n">Computerbox</span><span class="a-w">160.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Kamera × 2</span><span class="a-w">50.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Onboarding-pakke</span><span class="a-y">15.000 kr</span></div>
+        <div class="sec">Opex — løbende pr. år</div>
+        <div class="ln"><span class="ln-n">AI-model × 1 (første model)</span><span class="a-b">30.000 kr</span></div>
+        <div class="ln"><span class="ln-n">AI-model × 1 (yderligere model)</span><span class="a-b">15.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Feature × 2</span><span class="a-b">20.000 kr</span></div>
+        <div class="sumgrid">
+          <div class="scell"><div class="sc-l">Dag 0 capex</div><div class="sc-v y">225.000 kr</div></div>
+          <div class="scell hi"><div class="sc-l">ARR opex</div><div class="sc-v">65.000 kr</div></div>
+          <div class="scell"><div class="sc-l">År 1 total</div><div class="sc-v">290.000 kr</div></div>
+          <div class="scell"><div class="sc-l">5-års total</div><div class="sc-v">550.000 kr</div></div>
+        </div>
+        <div class="pb-wrap">
+          <div class="pb-wrap-title">Kundens ROI — besparelser ~486.000 kr/år</div>
+          <table class="pb-table">
+            <colgroup><col><col><col><col><col><col></colgroup>
+            <thead><tr><th>År</th><th>Capex</th><th>Opex</th><th>Besparelse</th><th>Netto/år</th><th>Kumulativ</th></tr></thead>
+            <tbody>
+              <tr><td>År 1</td><td class="td-capex">225.000</td><td>65.000</td><td>486.000</td><td class="net-pos">+196.000</td><td class="cum-pos">+196.000</td></tr>
+              <tr><td>År 2</td><td class="td-capex-empty">—</td><td>65.000</td><td>486.000</td><td class="net-pos">+421.000</td><td class="cum-pos">+617.000</td></tr>
+              <tr><td>År 3</td><td class="td-capex-empty">—</td><td>65.000</td><td>486.000</td><td class="net-pos">+421.000</td><td class="cum-pos">+1.038.000</td></tr>
+              <tr><td>År 4</td><td class="td-capex-empty">—</td><td>65.000</td><td>486.000</td><td class="net-pos">+421.000</td><td class="cum-pos">+1.459.000</td></tr>
+              <tr><td>År 5</td><td class="td-capex-empty">—</td><td>65.000</td><td>486.000</td><td class="net-pos">+421.000</td><td class="cum-pos">+1.880.000</td></tr>
+            </tbody>
+          </table>
+          <div class="pb-summary">
+            <div class="pb-sum-cell"><div class="pb-sum-label">5-års netto</div><div class="pb-sum-val">+1.880.000 kr</div></div>
+            <div class="pb-sum-cell"><div class="pb-sum-label">Payback på capex</div><div class="pb-sum-val">~6,4 måneder</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sc">
+      <div class="sc-h"><div class="sc-title">Leaser hardware</div><div class="sc-sub">Ren opex — ingen capex</div></div>
+      <div class="sc-body">
+        <div class="sec">Engangs</div>
+        <div class="ln"><span class="ln-n">Hardware (210.000 kr)</span><span class="a-dim">— (leases)</span></div>
+        <div class="ln"><span class="ln-n">Onboarding-pakke</span><span class="a-y">15.000 kr</span></div>
+        <div class="sec">Opex — løbende pr. år</div>
+        <div class="ln"><span class="ln-n">AI-model × 1 (første model)</span><span class="a-b">30.000 kr</span></div>
+        <div class="ln"><span class="ln-n">AI-model × 1 (yderligere model)</span><span class="a-b">15.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Feature × 2</span><span class="a-b">20.000 kr</span></div>
+        <div class="ln"><span class="ln-n">Leasing hardware (år 1–3)</span><span class="a-b">76.800 kr</span></div>
+        <div class="sumgrid">
+          <div class="scell"><div class="sc-l">Dag 0</div><div class="sc-v y">15.000 kr</div></div>
+          <div class="scell hi"><div class="sc-l">ARR år 1–3</div><div class="sc-v">141.800 kr</div></div>
+          <div class="scell"><div class="sc-l">ARR år 4–5</div><div class="sc-v">65.000 kr</div></div>
+          <div class="scell"><div class="sc-l">5-års total</div><div class="sc-v">570.400 kr</div></div>
+        </div>
+        <div class="pb-wrap">
+          <div class="pb-wrap-title">Kundens ROI — besparelser ~486.000 kr/år</div>
+          <table class="pb-table">
+            <colgroup><col><col><col><col><col><col></colgroup>
+            <thead><tr><th>År</th><th>Capex</th><th>Opex</th><th>Besparelse</th><th>Netto/år</th><th>Kumulativ</th></tr></thead>
+            <tbody>
+              <tr><td>År 1</td><td class="td-capex">15.000</td><td>141.800</td><td>486.000</td><td class="net-pos">+329.200</td><td class="cum-pos">+329.200</td></tr>
+              <tr><td>År 2</td><td class="td-capex-empty">—</td><td>141.800</td><td>486.000</td><td class="net-pos">+344.200</td><td class="cum-pos">+673.400</td></tr>
+              <tr><td>År 3</td><td class="td-capex-empty">—</td><td>141.800</td><td>486.000</td><td class="net-pos">+344.200</td><td class="cum-pos">+1.017.600</td></tr>
+              <tr class="yr-drop"><td>År 4</td><td class="td-capex-empty">—</td><td>65.000</td><td>486.000</td><td class="net-pos">+421.000</td><td class="cum-pos">+1.438.600</td></tr>
+              <tr><td>År 5</td><td class="td-capex-empty">—</td><td>65.000</td><td>486.000</td><td class="net-pos">+421.000</td><td class="cum-pos">+1.859.600</td></tr>
+              <tr class="yr-drop-note"><td colspan="6">↑ Leasing bortfalder efter år 3 — opex falder med 76.800 kr/år</td></tr>
+            </tbody>
+          </table>
+          <div class="pb-summary">
+            <div class="pb-sum-cell"><div class="pb-sum-label">5-års netto</div><div class="pb-sum-val">+1.859.600 kr</div></div>
+            <div class="pb-sum-cell"><div class="pb-sum-label">Payback</div><div class="pb-sum-val">&lt; 1 måned</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══ DEEPVIS EARNINGS ═══ -->
+  <div class="sdiv">DeepVis indtjening pr. konfiguration</div>
+  <div class="note mt8" style="margin-bottom:14px;">
+    Software-COGS ~15% → <strong>~85% softwaremargin</strong>. Onboarding: 15k revenue / ~6k omkostning → <strong>~60% margin</strong>. Hardware-avance: computerbox 61k + 7k pr. kamera. Profit = revenue efter COGS.
+  </div>
+  <div class="earn-wrap">
+    <div class="earn-row earn-head">
+      <div>Indtægtspost</div>
+      <div>Scenarie A</div>
+      <div>Scenarie B</div>
+      <div>Scenarie C</div>
+      <div>Margin</div>
+    </div>
+    <div class="earn-row">
+      <div class="en">AI-model 1 (første model)</div>
+      <div class="eb">30.000 kr/år</div>
+      <div class="eb">30.000 kr/år</div>
+      <div class="eb">30.000 kr/år</div>
+      <div><span class="mp mp-hi">~85%</span></div>
+    </div>
+    <div class="earn-row">
+      <div class="en">AI-model 2 (yderligere)</div>
+      <div style="color:var(--t2);">—</div>
+      <div style="color:var(--t2);">—</div>
+      <div class="eb">15.000 kr/år</div>
+      <div><span class="mp mp-hi">~85%</span></div>
+    </div>
+    <div class="earn-row">
+      <div class="en">Software features</div>
+      <div class="eb">10.000 kr/år</div>
+      <div class="eb">20.000 kr/år</div>
+      <div class="eb">20.000 kr/år</div>
+      <div><span class="mp mp-hi">~85%</span></div>
+    </div>
+    <div class="earn-row">
+      <div class="en">Onboarding-pakke (engangs)</div>
+      <div class="ey">15.000 kr</div>
+      <div class="ey">15.000 kr</div>
+      <div class="ey">15.000 kr</div>
+      <div><span class="mp mp-lo">~60%</span></div>
+    </div>
+    <div class="earn-row sub">
+      <div style="color:var(--t0);">Software profit — år 1</div>
+      <div class="eg">43.500 kr</div>
+      <div class="eg">51.500 kr</div>
+      <div class="eg">69.300 kr</div>
+      <div><span class="mp mp-hi">~84%</span></div>
+    </div>
+    <div class="earn-row">
+      <div class="en">Software profit — 5 år</div>
+      <div class="eb">178.500 kr</div>
+      <div class="eb">220.500 kr</div>
+      <div class="eb">311.300 kr</div>
+      <div><span class="mp mp-hi">~85%</span></div>
+    </div>
+    <div class="earn-row">
+      <div class="en">Hardware-avance — computerbox</div>
+      <div class="ev">61.000 kr</div>
+      <div class="ev">61.000 kr</div>
+      <div class="ev">61.000 kr</div>
+      <div><span class="mp mp-mid">38%</span></div>
+    </div>
+    <div class="earn-row">
+      <div class="en">Hardware-avance — kameraer</div>
+      <div class="ev">7.000 kr</div>
+      <div class="ev">7.000 kr</div>
+      <div class="ev">14.000 kr</div>
+      <div><span class="mp mp-mid">28%</span></div>
+    </div>
+    <div class="earn-row total">
+      <div style="color:var(--grn-t);">Total DeepVis profit 5 år — software only</div>
+      <div class="eg" style="font-size:14px;">178.500 kr</div>
+      <div class="eg" style="font-size:14px;">220.500 kr</div>
+      <div class="eg" style="font-size:14px;">311.300 kr</div>
+      <div><span class="mp mp-hi">~85%</span></div>
+    </div>
+    <div class="earn-row total2">
+      <div style="color:var(--t1);">Total DeepVis profit 5 år — inkl. hw-avance</div>
+      <div class="eg">246.500 kr</div>
+      <div class="eg">288.500 kr</div>
+      <div class="eg">386.300 kr</div>
+      <div><span class="mp mp-mid">~74%</span></div>
+    </div>
+  </div>
+
+  <div class="note mt12">
+    Besparelsesestimatet (~486.000 kr/år) er baseret på ROI-kalkulatorens standardtal: 700 kr/t maskinpris · 24/7 drift · 4 tjek pr. skift · 3% nedetidsreduktion (Saxe-valideret). <strong>Note:</strong> Leasingpriser er beregnet til ~6% p.a.: 185.000 kr → 5.600 kr/md · 210.000 kr → 6.400 kr/md.
+  </div>
+
+</div>
+</body>
+</html>
